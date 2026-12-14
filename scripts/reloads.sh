@@ -265,7 +265,7 @@ if [[ -f "$INFO_PLIST" ]]; then
 
   # LSEnvironment carries identity only — never a machine-specific path.
   #
-  # https://github.com/xhqing/cmux/issues/46: this block used to bake
+  # https://github.com/carboncmdr/cmux/issues/46: this block used to bake
   # "$HOME/Library/Application Support/cmux/cmux-<slug>.sock" into
   # CMUX_SOCKET_PATH / CMUXD_UNIX_PATH. That value is frozen at build time, and
   # it is the *build* machine's home: on CI $HOME=/Users/runner, so the shipped
@@ -361,7 +361,7 @@ OPEN_CLEAN_ENV=(
 
 # The socket paths belong to the machine that launches the app, so they travel
 # in this launch environment instead of being baked into Info.plist (see the
-# LSEnvironment block above, https://github.com/xhqing/cmux/issues/46). Without
+# LSEnvironment block above, https://github.com/carboncmdr/cmux/issues/46). Without
 # them the app falls back to its own default, ~/.local/state/cmux/cmux.sock.
 "${OPEN_CLEAN_ENV[@]}" CMUX_BUNDLE_ID="$BUNDLE_ID" CMUX_SOCKET_PATH="$CMUX_SOCKET_PATH_VALUE" CMUXD_UNIX_PATH="$CMUXD_SOCKET" open -g "$APP_PATH"
 

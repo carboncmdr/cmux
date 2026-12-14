@@ -10,7 +10,7 @@ you send, and under what licence the project uses it.
 not transfer ownership to this project or to its maintainer. A transfer of
 copyright would need a written agreement, and a pull request is not one.
 
-The project's copyright notice reads "xhqing and contributors" because
+The project's copyright notice reads "carboncmdr and contributors" because
 contributors are acknowledged as rights holders in their own right — not
 because their rights were signed over.
 

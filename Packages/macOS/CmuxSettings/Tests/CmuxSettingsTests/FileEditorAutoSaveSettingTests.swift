@@ -3,7 +3,7 @@ import Testing
 
 @testable import CmuxSettings
 
-/// The `fileEditor.autoSave*` keys (xhqing/cmux#136).
+/// The `fileEditor.autoSave*` keys (carboncmdr/cmux#136).
 ///
 /// The catalog is the single owner of defaults and bounds, and the JSON schema
 /// carries the same numbers so `cmux.json` accepts them. `scripts/tests/test_file_editor_autosave_schema.py`

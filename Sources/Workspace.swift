@@ -6624,7 +6624,7 @@ final class Workspace: Identifiable, ObservableObject, FilePreviewTabMetadataHos
         surfaceResumeBindingsByPanelId[panelId]
     }
 
-    /// cmux fork (xhqing): whether a running foreground process is a reason to
+    /// cmux fork (carboncmdr): whether a running foreground process is a reason to
     /// confirm a close. Backs `app.confirmCloseRunningProcess`, default off.
     var confirmsRunningProcessOnClose: Bool {
         CloseTabWarningStore(defaults: closeTabWarningDefaults).warnsBeforeClosingRunningProcess
@@ -6640,7 +6640,7 @@ final class Workspace: Identifiable, ObservableObject, FilePreviewTabMetadataHos
 
     func panelNeedsConfirmClose(panelId: UUID) -> Bool {
         guard let panel = panels[panelId] else { return false }
-        // cmux fork (xhqing): a running foreground process is only a reason to
+        // cmux fork (carboncmdr): a running foreground process is only a reason to
         // confirm when `app.confirmCloseRunningProcess` is on. It defaults to
         // off, so closing a workspace, tab or window never asks just because a
         // shell or an idle agent is still running. Unsaved content in

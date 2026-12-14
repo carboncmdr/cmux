@@ -1,6 +1,6 @@
 name: build-macos
 
-# xhqing 自建分叉的构建流水线。
+# carboncmdr 自建分叉的构建流水线。
 # 上游的 CI 跑在 Blacksmith 私有 runner 上，公开分叉用不了，所以我们自己写这一条：
 # 只做一件事——在 GitHub 公开的 macOS 26 runner 上构建 Release 版 app，产出可安装的 zip。
 #
@@ -372,7 +372,7 @@ jobs:
       - name: 校验产物不含构建机 home 路径
         run: |
           set -euo pipefail
-          # xhqing/cmux#46：reloads.sh 曾经把 "$HOME/Library/Application Support/cmux/..."
+          # carboncmdr/cmux#46：reloads.sh 曾经把 "$HOME/Library/Application Support/cmux/..."
           # 写进 Info.plist 的 LSEnvironment，CI 上 $HOME=/Users/runner，绝对路径被固化
           # 进产物、装到任何用户机器上都不存在。这里对最终产物再断言一次。
           APP="/tmp/cmux-build/Build/Products/Release/cmux.app"
@@ -383,7 +383,7 @@ jobs:
           set -euo pipefail
           APP="/tmp/cmux-build/Build/Products/Release/cmux.app"
           PLIST="${APP}/Contents/Info.plist"
-          EXPECTED_FEED="https://github.com/xhqing/cmux/releases/latest/download/appcast.xml"
+          EXPECTED_FEED="https://github.com/carboncmdr/cmux/releases/latest/download/appcast.xml"
           # 本分叉自己的 Sparkle EdDSA 公钥；对应私钥只放在 GitHub secret
           # SPARKLE_PRIVATE_KEY 里（本机备份在 macOS 钥匙串，见 DEVELOPMENT.md 第四节）。
           EXPECTED_SPARKLE_PUBLIC_KEY="rfbvt6jmbne/wfXun8IedZrnp4hR/iRFi9oCPtKsN4Q="
@@ -541,7 +541,7 @@ jobs:
           key: dd-${{ runner.os }}-${{ github.sha }}
 
       # cmuxTests 不在这里跑：它已拆到 .github/workflows/unit-tests.yml 独立执行
-      # （xhqing/cmux#93）。测试的 TestAction 是 Debug 配置，与这里 Release 构建不共用
+      # （carboncmdr/cmux#93）。测试的 TestAction 是 Debug 配置，与这里 Release 构建不共用
       # 产物，整套重编（90 分钟量级）再叠加 XCTest 与 Swift Testing，实测 200 分钟以上；
       # 留在本 workflow 里会让 `workflow_run: completed` 迟迟不触发，
       # `attach-release-asset` 也就挂不上资产。现在本 workflow 只负责构建与出包（约 86 分钟），

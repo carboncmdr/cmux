@@ -5,7 +5,7 @@
 # 为什么需要它：`scripts/reloads.sh` 曾经用 `$HOME/Library/Application Support/cmux`
 # 算出 socket 路径、写进 `LSEnvironment`。这个值在构建期就被烤进产物，CI 上
 # `$HOME` 是 `/Users/runner`，于是任何用户装到的 app 都带着一个本机根本不可能
-# 存在的路径（xhqing/cmux#46：socket 只能落到 fallback 或直接失败）。
+# 存在的路径（carboncmdr/cmux#46：socket 只能落到 fallback 或直接失败）。
 #
 # 现在 socket 路径改由 app 在启动时按真实 home 解析，本脚本负责守住这条规则：
 # 产物里再出现 `/Users/<某人>`，构建就直接失败，而不是等装到用户机器上才发现。
@@ -65,7 +65,7 @@ hits="$(printf '%s\n' "$xml" | grep -n --fixed-strings '/Users/' || true)"
 if [[ -n "$hits" ]]; then
   echo "error: ${plist} 里固化了构建机的 home 绝对路径（装到别的机器上必然不存在）：" >&2
   printf '%s\n' "$hits" >&2
-  echo "提示：socket 等机器相关的值要在运行期解析，不要写进 Info.plist 的 LSEnvironment（见 xhqing/cmux#46）。" >&2
+  echo "提示：socket 等机器相关的值要在运行期解析，不要写进 Info.plist 的 LSEnvironment（见 carboncmdr/cmux#46）。" >&2
   exit 1
 fi
 

@@ -7,7 +7,7 @@ struct AboutPanelView: View {
 
     @Environment(\.openURL) private var openURL
 
-    private let repository = "https://github.com/xhqing/cmux"
+    private let repository = "https://github.com/carboncmdr/cmux"
     private var githubURL: URL? { URL(string: repository) }
     private let docsURL = URL(string: "https://cmux.com/docs")
 

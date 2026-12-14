@@ -1,6 +1,6 @@
 name: unit-tests
 
-# cmuxTests 的独立执行通道（xhqing/cmux#93）。
+# cmuxTests 的独立执行通道（carboncmdr/cmux#93）。
 #
 # 为什么不放在 build-macos 里：`cmux-unit` 的 TestAction 是 Debug，与 Release
 # 构建配置不同，共用 derivedData 仍要整套重编（实测 90 分钟量级）；再叠加 XCTest

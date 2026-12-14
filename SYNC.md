@@ -11,7 +11,7 @@
 
 ```bash
 git remote -v
-# origin    https://github.com/xhqing/cmux.git      ← 本仓库（独立仓库，不在 fork network 里），push 这里
+# origin    https://github.com/carboncmdr/cmux.git      ← 本仓库（独立仓库，不在 fork network 里），push 这里
 # upstream  https://github.com/manaflow-ai/cmux.git ← 上游，只读，只 fetch（按 tag 浅拉）
 ```
 
@@ -33,7 +33,7 @@ gh pr create --base main --title "..." --body "..."   # PR 目标 main
 gh pr merge <分支名> --squash --auto --delete-branch   # 等 checks 绿后自动合并
 ```
 
-`gh` 命令一律带 `-R xhqing/cmux`：本仓库有两个 remote，`gh` 在本地 `main` 没设上游跟踪的时候可能把它自己解析到 `upstream`（报 `workflow not found` 之类的误报），带上 `-R` 就不会错。
+`gh` 命令一律带 `-R carboncmdr/cmux`：本仓库有两个 remote，`gh` 在本地 `main` 没设上游跟踪的时候可能把它自己解析到 `upstream`（报 `workflow not found` 之类的误报），带上 `-R` 就不会错。
 
 ## 跟着新 tag 升级（标准流程）
 

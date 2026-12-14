@@ -22,7 +22,7 @@ public protocol CloseTabWarningReading: Sendable {
     /// Whether a running foreground process (a shell, a build, a busy agent)
     /// is a reason to confirm before closing a tab, workspace or window.
     ///
-    /// cmux fork (xhqing): defaults to `false` in the shipping store, so closes
+    /// cmux fork (carboncmdr): defaults to `false` in the shipping store, so closes
     /// are quiet unless something would actually be lost. Callers that mean
     /// "unsaved content" must not go through this switch.
     var warnsBeforeClosingRunningProcess: Bool { get }
