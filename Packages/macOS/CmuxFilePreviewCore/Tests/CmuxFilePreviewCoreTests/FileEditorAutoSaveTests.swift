@@ -3,7 +3,7 @@ import Testing
 
 @testable import CmuxFilePreviewCore
 
-/// Contract for the built-in file editor's auto-save (xhqing/cmux#136).
+/// Contract for the built-in file editor's auto-save (carboncmdr/cmux#136).
 ///
 /// The incident behind the issue: the panel held edits that were never written,
 /// another process rewrote the same file, and both sides kept going as if

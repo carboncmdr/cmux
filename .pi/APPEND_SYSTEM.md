@@ -16,7 +16,7 @@
 
 ## 构建
 
-- **CI 优先**：`.github/workflows/build.yml`，手动 `workflow_dispatch` 或推 `v*-r[0-9]*` tag 触发；`gh` 命令一律带 `-R xhqing/cmux`（本仓库有两个 remote，可能解析错）。重活不要在本机跑。
+- **CI 优先**：`.github/workflows/build.yml`，手动 `workflow_dispatch` 或推 `v*-r[0-9]*` tag 触发；`gh` 命令一律带 `-R carboncmdr/cmux`（本仓库有两个 remote，可能解析错）。重活不要在本机跑。
 - **本机构建只是退路**（约 20 GB 磁盘 + 两小时下载），CI 走不通时才用。
 - **Zig 必须 0.16.0**：不能用 `brew install zig` 的 latest（现在是 0.17.x，`scripts/setup.sh` 会直接报不兼容）；需要时从 ziglang.org 下载固定版本。
 - **架构只编 arm64**：`universal` 是整个 app 编两遍，实测一轮 3.5 小时还没完。

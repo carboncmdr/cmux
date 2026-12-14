@@ -232,7 +232,7 @@ public struct AppCatalogSection: SettingCatalogSection {
     )
 
     /// Whether a running foreground process counts as a reason to confirm a
-    /// close. cmux fork (xhqing): defaults to `false`, so a workspace, tab or
+    /// close. cmux fork (carboncmdr): defaults to `false`, so a workspace, tab or
     /// window closes without a prompt while a shell or agent is still running;
     /// unsaved content keeps asking either way. Turn it on to restore the
     /// upstream "protected process" behavior.

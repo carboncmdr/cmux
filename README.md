@@ -7,10 +7,10 @@
 <p align="center">A personal, macOS-only build of <a href="https://github.com/manaflow-ai/cmux">cmux</a> — a Ghostty-based terminal with vertical tabs.</p>
 
 <p align="center">
-  <a href="https://github.com/xhqing/cmux/releases/latest"><img src="https://img.shields.io/github/v/release/xhqing/cmux?label=release" alt="Latest release" /></a>
+  <a href="https://github.com/carboncmdr/cmux/releases/latest"><img src="https://img.shields.io/github/v/release/carboncmdr/cmux?label=release" alt="Latest release" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-4c71f2" alt="License" /></a>
   <img src="https://img.shields.io/badge/platform-macOS%2014%2B-000000?logo=apple" alt="Platform" />
-  <a href="https://github.com/xhqing/cmux/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/xhqing/cmux/build.yml?label=build" alt="Build" /></a>
+  <a href="https://github.com/carboncmdr/cmux/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/carboncmdr/cmux/build.yml?label=build" alt="Build" /></a>
 </p>
 
 <p align="center">
@@ -72,7 +72,7 @@ The recommended path is the install script, which does download → verify → i
 strip quarantine → launch in one command (no need to clone this repo):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/xhqing/cmux/main/scripts/install-release.sh -o /tmp/cmux-install.sh
+curl -fsSL https://raw.githubusercontent.com/carboncmdr/cmux/main/scripts/install-release.sh -o /tmp/cmux-install.sh
 bash /tmp/cmux-install.sh
 ```
 
@@ -84,7 +84,7 @@ an emergency.
 
 ### Manual install (fallback)
 
-Grab the zip from the [latest release](https://github.com/xhqing/cmux/releases/latest):
+Grab the zip from the [latest release](https://github.com/carboncmdr/cmux/releases/latest):
 
 ```bash
 unzip cmux-<version>-macos-arm64.zip -d /tmp/cmux-xhqing

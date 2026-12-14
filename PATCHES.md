@@ -1,4 +1,4 @@
-# 补丁清单（xhqing 自建分叉）
+# 补丁清单（carboncmdr 自建分叉）
 
 本仓库的规则是：**基线 = 上游 release tag 的原始代码，我们的改动全部是叠加在基线之上的小补丁**，一个语义一个提交，便于跟着上游新 tag rebase。
 
@@ -402,13 +402,13 @@ SVG 能带 `<script>` / `onload` / 外部引用，看起来像「放开一个可
 
 ---
 
-## P8 — 修好「Check for Updates…」：从 `xhqing/cmux` 的 Release 检测并安装最新版
+## P8 — 修好「Check for Updates…」：从 `carboncmdr/cmux` 的 Release 检测并安装最新版
 
 **状态**：已实现
 
 ### 要解决的问题
 
-菜单里的「Check for Updates…」一直报错 / 什么也检查不到。P1 时代关掉了 Sparkle 的**自动安装**、把 feed 指回本仓库（`Info.plist` 里还写了 `SUEnableAutomaticChecks=false`，但 `CmuxUpdater` 的 `UpdateSettings` 会注册上游默认的 `true`，实际把自动检查覆盖成开启——这一点也是本次顺手核实的），可本仓库从来没有发布过 appcast：菜单项实际去拉 `https://github.com/xhqing/cmux/releases/latest/download/appcast.xml`，拿回来的是 404。用户想要的是：**能从本仓库的 Release 里检测出最新版，并在应用内直接更新过去**。
+菜单里的「Check for Updates…」一直报错 / 什么也检查不到。P1 时代关掉了 Sparkle 的**自动安装**、把 feed 指回本仓库（`Info.plist` 里还写了 `SUEnableAutomaticChecks=false`，但 `CmuxUpdater` 的 `UpdateSettings` 会注册上游默认的 `true`，实际把自动检查覆盖成开启——这一点也是本次顺手核实的），可本仓库从来没有发布过 appcast：菜单项实际去拉 `https://github.com/carboncmdr/cmux/releases/latest/download/appcast.xml`，拿回来的是 404。用户想要的是：**能从本仓库的 Release 里检测出最新版，并在应用内直接更新过去**。
 
 ### 根因（读代码 + 实测确认）
 
@@ -447,7 +447,7 @@ Sparkle 校验更新包时用的是**当前安装版本**的 `SUPublicEDKey`：r
 - `UpdateState.swift` 与整个 `CmuxUpdater` 包源码一起编成本地探针跑过真实行为：带 `sparkle:fullReleaseNotesLink` 的 item 得到本仓库的 release 地址，不带链接的 item 保持旧行为（反推到上游 `v0.65.2`）。本机是 CommandLineTools、没有 Swift Testing 的 `Testing` 模块，所以 `ReleaseNotesTests` 只能做 `swiftc -parse` 语法检查，真正执行交给 PR 门禁的 `scripts/check-swift-packages.py`（`macos-26` runner 有完整 Xcode）。
 - 发布侧已验到「签名 appcast + zip 全部正确」；应用内的「检测到新版本 → 下载 → 安装 → 重启」要等下一次 tag（r19）发布后实测——本次没有比 r18 更新的版本可测。
 - r18 的 tag 构建（run 42824769839）成功，artifact 里已包含 `appcast.xml`；首次资产挂载因 attach workflow 通知消息里的 `bad substitution` 中断，修复后（PR #74）用 `workflow_dispatch` 重跑同一个 run 的挂载，Release 资产补齐。
-- 发布后的实测：`https://github.com/xhqing/cmux/releases/latest/download/appcast.xml` 返回 200；`sparkle:version` = `20261110024`、显示版本 `0.65.2.2-r18`、下载地址指向本 tag 的 zip。把 zip 下载回来复算：sha256 与 Release 里的 `.sha256` 一致，EdDSA 签名用 app 内公钥（CryptoKit `Curve25519.Signing.PublicKey`）验证通过；zip 内 app 的 `CFBundleIdentifier` / `CMUXVersion` / `SUPublicEDKey` / `SUFeedURL` / `CFBundleVersion` 全部与预期一致，`codesign --verify --deep --strict` 通过（ad-hoc，符合预期）。
+- 发布后的实测：`https://github.com/carboncmdr/cmux/releases/latest/download/appcast.xml` 返回 200；`sparkle:version` = `20261110024`、显示版本 `0.65.2.2-r18`、下载地址指向本 tag 的 zip。把 zip 下载回来复算：sha256 与 Release 里的 `.sha256` 一致，EdDSA 签名用 app 内公钥（CryptoKit `Curve25519.Signing.PublicKey`）验证通过；zip 内 app 的 `CFBundleIdentifier` / `CMUXVersion` / `SUPublicEDKey` / `SUFeedURL` / `CFBundleVersion` 全部与预期一致，`codesign --verify --deep --strict` 通过（ad-hoc，符合预期）。
 
 ---
 

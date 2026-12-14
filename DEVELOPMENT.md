@@ -1,4 +1,4 @@
-# 开发与构建说明（xhqing 自建版）
+# 开发与构建说明（carboncmdr 自建版）
 
 本仓库是 [manaflow-ai/cmux](https://github.com/manaflow-ai/cmux) 的个人自建版：基线固定在上游 **release tag**（当前 `v0.65.2.2`），只在其上叠加少量自有补丁。补丁清单见 [PATCHES.md](PATCHES.md)，同步上游的方法见 [SYNC.md](SYNC.md)。
 
@@ -8,7 +8,7 @@
 
 | 项 | 现状 | 为什么 |
 | --- | --- | --- |
-| 仓库 | `xhqing/cmux`（独立仓库，`isFork=false`，2026-11-03 接管该名字；旧 fork 已改名为 `xhqing/cmux-upstream-fork-archive` 待删，见 TODO T9） |
+| 仓库 | `carboncmdr/cmux`（独立仓库，`isFork=false`，2026-11-03 接管该名字；旧 fork 已改名为 `carboncmdr/cmux-upstream-fork-archive` 待删，见 TODO T9） |
 | 与上游的关系 | 独立仓库，不在 fork network 里 | 分叉会带着上游 20,328 个提交、1.1 GiB 体积，且继承上游 145 个 workflow；GitHub 的「Leave fork network」要求仓库小于 1 GiB，所以走的是「重建 + 压平历史」的路子 |
 | git 历史 | 1 个基线提交（上游 `v0.65.2.2` 剥离后的树）+ 我们自己的补丁提交 | 历史体积从 1.1 GiB 降到约 137 MiB；上游历史需要时仍可查上游仓库或本地 shallow fetch |
 | 仓库内容 | 只留 macOS app 的构建闭包 | 官网（`web/`）、文档、iOS app、`cmux-tui`、`webviews/`、服务端目录等都不参与 macOS 构建 |
@@ -38,12 +38,12 @@ workflow 文件：`.github/workflows/build.yml`（我们自己的，不依赖上
 - **架构输入 `arch`（默认 `arm64`）**：用户本机是 Apple Silicon，而工程默认编通用二进制（arm64 + x86_64 = 整个 app 编两遍，实测一轮 3.5 小时还没编完）。日常发版只编 `arm64`；要装到 Intel 机器（如 macmini）时手动选 `x86_64`，确实两个都要才选 `universal`。产物名里的架构是从二进制里用 `lipo -archs` 读出来的真实值，不是输入参数。
 - **版本号注入**：工程里 `MARKETING_VERSION` 写死上游的 `0.65.2`（12 处），CI 以仓库根 `VERSION` 为准注入：`CFBundleShortVersionString` = VERSION 去掉 `-rN` 后缀（Apple 要求纯数字段），修订后缀只出现在 `VERSION` / `CHANGELOG` / tag / Release 名 / 产物文件名里。`CFBundleVersion`（build number）用「UTC 日期 + run 号」，单调递增，避免同一个 staging app 反复覆盖安装时系统拿旧的 Launch Services / 图标缓存。构建末尾的校验 step 会拿实际写进 Info.plist 的值与预期比对，不一致直接红。
 - **About 面板显示完整发布版本**：About 的「Version」一行读 Info.plist 的 `CMUXVersion` 键（构建阶段 `scripts/build-app-bundled-resources.sh` 从仓库根 `VERSION` 原样写入，带 `-rN` 后缀，跟 GitHub Release / tag 一致）；该键缺失时（旧构建）才退回 `CFBundleShortVersionString` 的纯数字值。校验 step 同时比对 `CMUXVersion` 与 `VERSION`，不一致直接红。
-- **仓库只有一条分叉线：默认分支 `main`（受保护）**，上游 `main` 只留一个 `upstream-main` 快照 ref 作参照（分支布局与理由见 SYNC.md）。`gh` 在本仓库有两个 remote，可能解析错（把 `upstream` 当成目标仓库、报 `workflow not found`），**触发时仍建议一律带上 `-R xhqing/cmux`**：
+- **仓库只有一条分叉线：默认分支 `main`（受保护）**，上游 `main` 只留一个 `upstream-main` 快照 ref 作参照（分支布局与理由见 SYNC.md）。`gh` 在本仓库有两个 remote，可能解析错（把 `upstream` 当成目标仓库、报 `workflow not found`），**触发时仍建议一律带上 `-R carboncmdr/cmux`**：
 
   ```bash
-  gh workflow run build-macos -R xhqing/cmux --ref main -f tag=xhqing
-  gh run list -R xhqing/cmux --limit 5
-  gh run view <run-id> -R xhqing/cmux --log
+  gh workflow run build-macos -R carboncmdr/cmux --ref main -f tag=xhqing
+  gh run list -R carboncmdr/cmux --limit 5
+  gh run view <run-id> -R carboncmdr/cmux --log
   ```
 - runner：`macos-26`（自带 Xcode 26.x，实测镜像里 26.0.1 ~ 26.6 都有，默认 26.6）。
 - 关键步骤：
@@ -95,7 +95,7 @@ CMUX_DEV_BACKEND_MODE=local ./scripts/reloads.sh --tag xhqing
 不 clone 仓库也能直接用（脚本会自己从 GitHub Release 取资产）：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/xhqing/cmux/main/scripts/install-release.sh -o /tmp/cmux-install.sh
+curl -fsSL https://raw.githubusercontent.com/carboncmdr/cmux/main/scripts/install-release.sh -o /tmp/cmux-install.sh
 bash /tmp/cmux-install.sh
 ```
 
@@ -118,7 +118,7 @@ open "/Applications/cmux.app"
 
 - 自建版**默认是 ad-hoc 签名**（没有 Developer ID），也没做公证，所以**必须先去掉隔离属性**（`xattr -dr com.apple.quarantine`），否则系统会报「已损坏」或「无法验证开发者」。想要重建不打断屏幕录制等 TCC 授权，可以按第十节用固定证书签名（`CMUX_DEV_SIGN_IDENTITY`）；无论哪种签名，去隔离这一步都照旧。
 - **浏览器下载的 zip 及其解压副本会带 `com.apple.quarantine`**（Chrome / Safari 会给下载文件打上这个标记），所以手工安装必须 `xattr -dr`；`curl` 下载不会带这个属性，上面的安装脚本就是用 `curl` 下载的。
-- 本项目用独立 bundle id（`com.xhqing.cmux`）与独立 Preferences 域，和官方版互不干扰；socket 用 app 自己的默认路径 `~/.local/state/cmux/cmux.sock`（见第一节「socket 位置不在构建期写死」）；从旧的 `com.cmuxterm.app.staging.xhqing` 身份切换过来时，偏好设置域和会话快照需要一次性迁移。
+- 本项目用独立 bundle id（`com.xhqing.cmux`）与独立 Preferences 域，和官方版互不干扰；socket 用 app 自己的默认路径 `~/.local/state/cmux/cmux.sock`（见第一节「socket 位置不在构建期写死」）；从旧的 `com.cmuxterm.app.staging.carboncmdr` 身份切换过来时，偏好设置域和会话快照需要一次性迁移。
 - **socket 起不来时怎么查**：先看 `~/Library/Logs/cmux/startup-com.xhqing.cmux.log`（启动面包屑，2026-11-11 起 `com.xhqing.cmux` 身份默认开启）里有没有 `socket.listener.didStart`；没有的话按顺序看 `socket.listener.startAttempt`（记了 mode / path / source / socket 目录状态）与 `socket.listener.failed`（stage / errno / hint）。`socket.listener.failed` 的 `stage` 是 POSIX 阶段名（`create_lock_directory` 表示连 socket 目录都没建出来），`hint` 直接指出目录缺在哪。同样的失败还会以 error 级写进统一日志：`log show --predicate 'subsystem == "com.cmuxterm.app" AND category == "ControlSocket"' --last 10m`。
 
 ### 绝对不要做的事
@@ -135,11 +135,11 @@ open "/Applications/cmux.app"
 4. **勾选真生效**：在第 3 步弹出的对话框里勾上 "Don't ask again" 再点关闭，然后重做一次 → **不应该再弹**；
 5. **未保存内容仍然保护**：在一个浏览器面板里输入点东西但不提交（页面变 dirty），关工作区 → **应该照样弹**（不受新开关影响）；
 6. **pinned 工作区**：把工作区 pin 住再关 → 仍应弹「Close pinned workspace?」；
-7. **更新通道**：菜单「Check for Updates…」只请求本仓库（`xhqing/cmux`）的 appcast，**不能**请求 `manaflow-ai/cmux`；当前已是最新版时应提示「已是最新」。下一次发版后才能完整验证「检测到新版本 → 下载 → 安装并重启」。
+7. **更新通道**：菜单「Check for Updates…」只请求本仓库（`carboncmdr/cmux`）的 appcast，**不能**请求 `manaflow-ai/cmux`；当前已是最新版时应提示「已是最新」。下一次发版后才能完整验证「检测到新版本 → 下载 → 安装并重启」。
 
 ## 四、应用内更新（Sparkle）：更新源只认本仓库，自动安装关闭
 
-- **更新源固定为本仓库**：`SUFeedURL` → `https://github.com/xhqing/cmux/releases/latest/download/appcast.xml`，无论自动还是手动检查，都永远不会拉官方版本。
+- **更新源固定为本仓库**：`SUFeedURL` → `https://github.com/carboncmdr/cmux/releases/latest/download/appcast.xml`，无论自动还是手动检查，都永远不会拉官方版本。
 - **不会静默安装**：`SUAutomaticallyUpdate` 与 `UpdateSettings` 都把它固定为 `false`，新版本必须由用户点「Install and Relaunch」。
 - **自动检查沿用上游默认（开着）**：`Resources/Info.plist` 里的 `SUEnableAutomaticChecks` 虽然写 `false`，但 `CmuxUpdater` 的 `UpdateSettings.apply(to:)` 会注册上游默认（自动检查 = `true`）并对旧安装做一次迁移，所以实际行为是「自动检查 + 后台探测，发现新版本时侧边栏出现更新提示」。这是上游的设计（`DevStagingUpdateGatingTests` 明确断言 public release train 保持自动检查开启），本分叉保留它；所有检查结果都只来自本仓库的 appcast。
 
@@ -286,10 +286,10 @@ CI 跳过的分组用 `-skip-testing:` 写在 `unit-tests.yml` 的 `SKIP` 数组
 
 ```bash
 # 1. 先看是不是 workflow 自身的问题（Actions 页面会有 workflow 级别的红叉，而不是 job 失败）
-gh run list -R xhqing/cmux --limit 5
+gh run list -R carboncmdr/cmux --limit 5
 
 # 2. 临时把 required checks 摘掉 + 允许管理员绕过（其它保护项照着当前值写全，别少字段）
-gh api -X PUT repos/xhqing/cmux/branches/main/protection --input - <<'JSON'
+gh api -X PUT repos/carboncmdr/cmux/branches/main/protection --input - <<'JSON'
 {
   "required_status_checks": null,
   "enforce_admins": false,
@@ -303,7 +303,7 @@ gh api -X PUT repos/xhqing/cmux/branches/main/protection --input - <<'JSON'
 JSON
 
 # 3. 推修复、合并，确认 checks 恢复正常后，用完整设置恢复（把 required_status_checks 加回来）
-gh api -X PUT repos/xhqing/cmux/branches/main/protection --input - <<'JSON'
+gh api -X PUT repos/carboncmdr/cmux/branches/main/protection --input - <<'JSON'
 {
   "required_status_checks": {"strict": true, "contexts": ["checks"]},
   "enforce_admins": true,
@@ -317,9 +317,9 @@ gh api -X PUT repos/xhqing/cmux/branches/main/protection --input - <<'JSON'
 JSON
 ```
 
-**别偷懒只传一个字段**：这个 PUT 是「整体替换」语义，只传 `enforce_admins=false` 会被直接拒（HTTP 422：`required_pull_request_reviews` / `required_status_checks` / `restrictions` weren't supplied）——实测如此，所以要么照上面写全、要么用 `required_status_checks: null` 显式摘掉。改完一律 `gh api repos/xhqing/cmux/branches/main/protection` 复查一遍。
+**别偷懒只传一个字段**：这个 PUT 是「整体替换」语义，只传 `enforce_admins=false` 会被直接拒（HTTP 422：`required_pull_request_reviews` / `required_status_checks` / `restrictions` weren't supplied）——实测如此，所以要么照上面写全、要么用 `required_status_checks: null` 显式摘掉。改完一律 `gh api repos/carboncmdr/cmux/branches/main/protection` 复查一遍。
 
-> 另一个更常见的「checks 永远不出结果」原因不是 workflow 本身，而是**仓库的 Actions 被禁用**（`gh workflow run` 会报 `HTTP 422: Actions has been disabled for this repository`）。这时去仓库 Settings → Actions 确认是否开启，或用 `gh api -X PUT repos/xhqing/cmux/actions/permissions -F enabled=true` 打开；API 显示已开启但 dispatch / push / pull_request 都不出 run，说明是平台侧禁用，只能到网页 Actions 页按提示重新启用。
+> 另一个更常见的「checks 永远不出结果」原因不是 workflow 本身，而是**仓库的 Actions 被禁用**（`gh workflow run` 会报 `HTTP 422: Actions has been disabled for this repository`）。这时去仓库 Settings → Actions 确认是否开启，或用 `gh api -X PUT repos/carboncmdr/cmux/actions/permissions -F enabled=true` 打开；API 显示已开启但 dispatch / push / pull_request 都不出 run，说明是平台侧禁用，只能到网页 Actions 页按提示重新启用。
 
 ### 6. `required_status_checks` 什么时候补齐（2026-11-02）
 
@@ -327,7 +327,7 @@ JSON
 
 **现在**：仓库已重建为独立仓库，Actions 状态随之清零（TODO.md T7）。首次验证顺序如下，别反着做：
 
-1. 确认 Actions 可用：`gh workflow list -R xhqing/cmux` 能看到 `build-macos` 与 `PR checks（门禁：checks）`；看不到就先去网页 Actions 页启用；
+1. 确认 Actions 可用：`gh workflow list -R carboncmdr/cmux` 能看到 `build-macos` 与 `PR checks（门禁：checks）`；看不到就先去网页 Actions 页启用；
 2. 开一个真实 PR，确认 `checks` 真的产生并且能跑绿（`gh pr checks <N>` 有结果）；
 3. 这时才把 required check 加上去：`required_status_checks` 设为 `{"strict": true, "contexts": ["checks"]}`（其余字段按 9.1 / 9.5 的完整 payload 写全，`PUT` 是整体替换语义）；
 4. 用一个 PR 复验「PR → checks 绿 → auto-merge → squash 合并 → 合并后 main push 也跑一遍」整条链路，并再试一次直推 `main` 确认仍被拒。
@@ -436,7 +436,7 @@ r26 / r27 / r28 / r29 的安装包都是 ad-hoc 签名。从它们升到**证书
 
 ### 8. CI 的证书配置（2026-11-20 起已启用）
 
-`build.yml` 用三个 secret 给 Release 产物挂固定身份。**2026-11-20 已配置**（`gh secret list -R xhqing/cmux` 可见），所以从那之后的每个 tag 出包都应该是证书签名；三个 secret 全部删掉时行为会回退成 ad-hoc（日志里打一条 warning 说明代价）。
+`build.yml` 用三个 secret 给 Release 产物挂固定身份。**2026-11-20 已配置**（`gh secret list -R carboncmdr/cmux` 可见），所以从那之后的每个 tag 出包都应该是证书签名；三个 secret 全部删掉时行为会回退成 ad-hoc（日志里打一条 warning 说明代价）。
 
 | Secret | 内容 | 缺省会怎样 |
 | --- | --- | --- |
@@ -448,9 +448,9 @@ r26 / r27 / r28 / r29 的安装包都是 ad-hoc 签名。从它们升到**证书
 
 ```bash
 base64 < ~/.dev/private/cmux/signing/cmux-dev-signing.p12 | tr -d '\n' \
-  | gh secret set CMUX_DEV_SIGNING_CERT_P12_BASE64 -R xhqing/cmux
-tr -d '\n' < <密码文件> | gh secret set CMUX_DEV_SIGNING_CERT_PASSWORD -R xhqing/cmux
-gh secret set CMUX_DEV_SIGNING_IDENTITY -R xhqing/cmux --body "cmux Local Code Signing"
+  | gh secret set CMUX_DEV_SIGNING_CERT_P12_BASE64 -R carboncmdr/cmux
+tr -d '\n' < <密码文件> | gh secret set CMUX_DEV_SIGNING_CERT_PASSWORD -R carboncmdr/cmux
+gh secret set CMUX_DEV_SIGNING_IDENTITY -R carboncmdr/cmux --body "cmux Local Code Signing"
 ```
 
 流水线行为：

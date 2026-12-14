@@ -31,7 +31,7 @@ import Testing
     @Test func appcastFullReleaseNotesLinkWins() {
         let item = makeItem(
             shortVersion: "0.65.2.2-r18",
-            fullReleaseNotesLink: "https://github.com/xhqing/cmux/releases/tag/v0.65.2.2-r18"
+            fullReleaseNotesLink: "https://github.com/carboncmdr/cmux/releases/tag/v0.65.2.2-r18"
         )
 
         guard let notes = UpdateState.ReleaseNotes(appcastItem: item) else {
@@ -39,7 +39,7 @@ import Testing
             return
         }
         #expect(notes.url.absoluteString
-            == "https://github.com/xhqing/cmux/releases/tag/v0.65.2.2-r18")
+            == "https://github.com/carboncmdr/cmux/releases/tag/v0.65.2.2-r18")
         #expect(notes.label == "View Release Notes")
     }
 

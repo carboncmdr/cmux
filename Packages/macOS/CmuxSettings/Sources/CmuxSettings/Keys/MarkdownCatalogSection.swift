@@ -40,7 +40,7 @@ public struct MarkdownCatalogSection: SettingCatalogSection {
 
     /// Whether safe HTTPS remote images load without a per-image click.
     ///
-    /// cmux fork (xhqing): defaults to `true` so README badges and other remote
+    /// cmux fork (carboncmdr): defaults to `true` so README badges and other remote
     /// images render like they do in GitHub and VS Code previews. The viewer
     /// still only contacts URLs that pass its HTTPS / no-credentials /
     /// public-host checks, and the host still records each approval. Turn this

@@ -43,7 +43,7 @@ public struct CloseTabWarningStore: CloseTabWarningReading {
 
     /// Whether a running foreground process is a reason to confirm a close.
     ///
-    /// cmux fork (xhqing): backs `app.confirmCloseRunningProcess`, which
+    /// cmux fork (carboncmdr): backs `app.confirmCloseRunningProcess`, which
     /// defaults to `false` — closing a workspace, tab or window stays quiet
     /// while a shell or agent is running, and only unsaved content asks.
     public var warnsBeforeClosingRunningProcess: Bool {

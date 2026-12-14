@@ -12,7 +12,7 @@ import Foundation
 enum MarkdownRemoteImageSettings {
     /// UserDefaults / cmux.json key (`markdown.loadRemoteImages`).
     static let key = "markdown.loadRemoteImages"
-    /// cmux fork (xhqing): defaults to `true` so remote images (badges in
+    /// cmux fork (carboncmdr): defaults to `true` so remote images (badges in
     /// READMEs) render out of the box; turn it off to restore the upstream
     /// per-image consent flow.
     static let builtInDefault = true

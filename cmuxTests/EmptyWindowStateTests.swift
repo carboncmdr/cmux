@@ -14,7 +14,7 @@ import Testing
 /// `drainMainQueue` call spins the run loop until its timeout. Spin briefly.
 private let emptyWindowMainQueueSpin: TimeInterval = 0.1
 
-/// Contract for https://github.com/xhqing/cmux/issues/2.
+/// Contract for https://github.com/carboncmdr/cmux/issues/2.
 ///
 /// Closing the last workspace — through the tab-strip X, Cmd+W, middle click,
 /// an explicit workspace close, or a child-process exit — must leave the
