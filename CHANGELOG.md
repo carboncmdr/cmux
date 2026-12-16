@@ -2,7 +2,7 @@
 
 All notable changes to cmux are documented here.
 
-## [未发布]
+## [0.65.2.2-r37] - 2026-12-16
 
 ### 新增（App 内置「锁屏」动作，`shortcuts.bindings.lockScreen` 可绑定，2026-12-16）
 
