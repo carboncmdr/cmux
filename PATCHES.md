@@ -1006,3 +1006,43 @@ Phone（iPhone/iPad 配对、APNs 推送、模拟器/浏览器串流、手机端
 
 - `cmuxTests/PaneFocusFindResponderTests.swift`：`FilePreviewTextFindRoutingTests` 覆盖文本模式 Cmd+F 路由 / 查找栏可见性 / 隐藏后焦点回文档 / Cmd+E 可用性 / 非文本预览穿透；`FilePreviewTextFindBarTests` 覆盖查找栏显示与焦点、下一个 / 上一个、用选中内容作查找串。
 - `swiftc -parse` 过两个改动源文件与测试文件（与 PR `checks` 同口径）；单元测试与完整编译由 CI 的 `unit-tests` / `build-macos` 执行。
+
+---
+
+## P21 — App 内置「锁屏」动作（`shortcuts.bindings.lockScreen`）
+
+**状态**：已实现（未发版）
+
+### 要解决的问题
+
+用户把系统锁屏快捷键设成 ⌘L（`NSGlobalDomain` 的 `NSUserKeyEquivalents`：`"Lock Screen" = "@l"`），在 Ghostty 等 App 里可以锁屏，在 cmux 终端里不行。依赖 App 层菜单等效键的全局快捷键，落在终端里必然失效。
+
+### 根因（读基线代码确认）
+
+1. 终端聚焦时，`AppDelegate.cmux_performKeyEquivalent` 把所有带 Cmd 的键直接交给 `NSApp.mainMenu.performKeyEquivalent`（`shouldRouteCommandEquivalentDirectlyToMainMenu` 对任何 Cmd 事件返回 true）；
+2. 主菜单未命中后，调用 `firstResponderGhosttyView.performKeyEquivalentAfterMenuMiss(event)`；
+3. `Sources/GhosttyTerminalView.swift` 的该方法在「无 Ghostty 绑定」分支里 `keyDown(with:)` 之后 `return true`——**未绑定的 Cmd 组合被吞掉**，事件回不到 AppKit 的菜单等效键路径，系统级 `NSUserKeyEquivalents` 再也收不到。
+
+### 改法
+
+| 文件 | 改动 |
+| --- | --- |
+| `Sources/KeyboardShortcutSettings.swift` | `Action` 新增 `case lockScreen`（默认 `.unbound`）；补 `label` / `defaultShortcut` 两处 switch |
+| `Sources/AppDelegate.swift` | `handleCustomShortcut` 在 App 级分派里匹配 `.lockScreen`，调用新增的 `lockScreenNow()`；实现为 `Task { await SleepyModeController.shared.powerControls.lockMacNow() }`（复用 `SleepyPowerControls` 的 `CGSession -suspend`） |
+| `Sources/AppDelegate+DockShortcutRouting.swift` | `dockShortcutRoutingDisposition` 把 `.lockScreen` 归入 `.mainContainer` |
+| `Sources/cmuxApp.swift` | App 菜单（`.appSettings` 组）新增「Lock Screen」项，走 `splitCommandButton` + `menuShortcut(for: .lockScreen)`，显示用户配置的快捷键 |
+| `Sources/ContentView.swift`、`Sources/ContentView+RightSidebarCommandPalette.swift` | 命令面板新增 `palette.lockScreen` 贡献与 handler，并映射到 `.lockScreen`（快捷键提示随用户绑定动态显示） |
+| `Packages/macOS/CmuxSettings/.../ShortcutAction*.swift` | 共享枚举新增 `lockScreen`：`ShortcutAction.swift`（case）、`+DisplayName`（"Lock Screen"）、`+Group`（App 组）、`+Defaults`（`nil`，默认无快捷键） |
+| `schemas/config/cmux.schema.json`、`Packages/macOS/CmuxFoundation/.../CmuxConfigSchema.generated.swift` | `shortcuts.bindings.propertyNames.enum` 加 `lockScreen`，`scripts/generate-cmux-config-schema.py` 重新生成内嵌 schema |
+| `Resources/Localizable.xcstrings` | 新增 `menu.app.lockScreen` / `shortcut.lockScreen.label` / `command.lockScreen.title` / `command.lockScreen.subtitle`（en / ja / zh-Hans） |
+| `skills/cmux-settings/references/shortcut-actions.md` | App 组 action id 列表补 `lockScreen` |
+
+### 与上游的关系
+
+上游没有这个动作，属自建能力。将来若上游引入同名 / 等价动作，以上游实现为准并删除本补丁。
+
+### 验证
+
+- `swiftc -parse -enable-bare-slash-regex` 过全部改动 Swift 文件（与 PR `checks` 同口径）；`python3 scripts/generate-cmux-config-schema.py --check` 通过；`Resources/Localizable.xcstrings` 解析无重复键。
+- `cmuxTests/SystemWideHotkeyShortcutPolicyTests.swift` 的 `sharedShortcutCatalogCoversEveryAppActionAndPreservesDefaults` 强制 `KeyboardShortcutSettings.Action` 与 `CmuxSettings.ShortcutAction` 的 rawValue 集合一致——只加一边会红。
+- 功能验证待装新版进行：cmux.json 绑定 `lockScreen: cmd+l` 后，在终端（含 pi / vim 等 TUI 前台）按 ⌘L 应立刻进入登录锁屏；菜单与命令面板同名项同样生效。

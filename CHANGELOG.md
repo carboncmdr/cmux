@@ -2,6 +2,15 @@
 
 All notable changes to cmux are documented here.
 
+## [未发布]
+
+### 新增（App 内置「锁屏」动作，`shortcuts.bindings.lockScreen` 可绑定，2026-12-16）
+
+- **为什么改**：用户把系统锁屏快捷键设成 ⌘L（`NSGlobalDomain` 的 `NSUserKeyEquivalents` 里 `"Lock Screen" = "@l"`），在 Ghostty 等 App 里有效，在 cmux 终端里无效。根因不是配置：终端聚焦时 `AppDelegate.cmux_performKeyEquivalent` 先把带 Cmd 的键交给主菜单，未命中再交给 Ghostty 的 `performKeyEquivalentAfterMenuMiss`，该方法对「无 Ghostty 绑定」的 Cmd 组合 `keyDown` 后直接返回 true——事件被吞，App 层菜单等效键（用户自定义的 Lock Screen）再也收不到。凡依赖 App 层菜单等效键的全局快捷键，在 cmux 终端里都会失效。
+- **改了什么**：① `KeyboardShortcutSettings.Action` 新增 `lockScreen`（默认未绑定），`AppDelegate.handleCustomShortcut` 在 App 级分派里处理它，执行 `SleepyModeController.shared.powerControls.lockMacNow()`（`CGSession -suspend`，与 Sleepy Mode 的「Lock Mac」同一路径）——不经终端，前台跑 pi / vim 也照常锁屏；② `CmuxSettings.ShortcutAction` 同步新增 `lockScreen`（App 组、显示名、默认无快捷键），设置页快捷键列表与 `cmux.json` 的 `shortcuts.bindings` 都能认；③ 命令面板新增 `palette.lockScreen`（含快捷键提示映射），App 菜单新增「Lock Screen」项（显示用户配置的快捷键）；④ `schemas/config/cmux.schema.json` 的 `shortcuts.bindings` 允许值加 `lockScreen`，并重新生成内嵌 schema；⑤ 本地化补 `menu.app.lockScreen` / `shortcut.lockScreen.label` / `command.lockScreen.*` 三条文案（英 / 日 / 简体中文）。
+- **怎么验证**：`swiftc -parse` 过全部改动 Swift 文件（与 PR `checks` 同口径）；`python3 scripts/generate-cmux-config-schema.py --check` 通过；`Resources/Localizable.xcstrings` 解析无重复键。**功能验证待装新版走一遍**（本机不替换正在运行的 cmux）：`~/.config/cmux/cmux.json` 写入 `{"shortcuts": {"bindings": {"lockScreen": "cmd+l"}}}`，在终端（pi / vim 等 TUI 前台）按 ⌘L 应立刻进入登录锁屏；菜单「cmux → Lock Screen」与命令面板同名项同样生效；旧版本按同样的键不锁屏。编译与单元测试由 CI 的 `build-macos` / `unit-tests` 执行，`cmuxTests/SystemWideHotkeyShortcutPolicyTests.swift` 的 sharedShortcutCatalogCoversEveryAppActionAndPreservesDefaults 会强制两个枚举的 action id 集合一致。
+- **边界**：① 默认未绑定，不动任何现有键位，⌘L 要用户在 `cmux.json` 显式绑定后才由 cmux 接管；② 只做锁屏，不附带任何改动系统快捷键的行为；③ 不改 Ghostty「未绑定 Cmd 组合吞键」的通用行为（影响所有未绑定 Cmd 组合，风险另评）；④ 锁的是本机登录会话，终端里的 SSH 远端不感知该快捷键。
+
 ## [0.65.2.2-r36] - 2026-12-11
 
 ### 修复（纯文本文件预览面板的 Cmd+F 查找失效，移植上游 `eba70e732`，2026-12-11）

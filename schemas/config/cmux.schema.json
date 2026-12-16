@@ -2549,6 +2549,7 @@
               "closeWindow",
               "toggleFullScreen",
               "quit",
+              "lockScreen",
               "toggleSidebar",
               "newTab",
               "newLocalWorkspace",
