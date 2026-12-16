@@ -551,6 +551,14 @@ struct cmuxApp: App {
                         set: { appDelegate.caffeineController.setEnabled($0) }
                     )
                 )
+                // App-level lock, so a configured `lockScreen` binding still works
+                // while a terminal TUI owns the keyboard. Unbound by default.
+                splitCommandButton(
+                    title: String(localized: "menu.app.lockScreen", defaultValue: "Lock Screen"),
+                    shortcut: menuShortcut(for: .lockScreen)
+                ) {
+                    appDelegate.lockScreenNow()
+                }
             }
 
             CommandGroup(replacing: .appInfo) {

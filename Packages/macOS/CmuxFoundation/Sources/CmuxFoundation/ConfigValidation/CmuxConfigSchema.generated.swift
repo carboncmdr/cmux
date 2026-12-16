@@ -2559,6 +2559,7 @@ enum CmuxEmbeddedConfigSchema {
               "closeWindow",
               "toggleFullScreen",
               "quit",
+              "lockScreen",
               "toggleSidebar",
               "newTab",
               "newLocalWorkspace",

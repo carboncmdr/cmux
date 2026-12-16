@@ -7943,6 +7943,14 @@ struct ContentView: View {
         )
         contributions.append(
             CommandPaletteCommandContribution(
+                commandId: "palette.lockScreen",
+                title: constant(String(localized: "command.lockScreen.title", defaultValue: "Lock Screen")),
+                subtitle: constant(String(localized: "command.lockScreen.subtitle", defaultValue: "Global")),
+                keywords: ["lock", "screen", "login", "secure", "password", "suspend", "mac"]
+            )
+        )
+        contributions.append(
+            CommandPaletteCommandContribution(
                 commandId: "palette.openCmuxSettingsFile",
                 title: constant(String(localized: "settings.settingsJSON.openFile", defaultValue: "Open cmux.json")),
                 subtitle: constant(String(localized: "command.cmuxConfig.subtitle", defaultValue: "cmux.json")),
@@ -9230,6 +9238,9 @@ struct ContentView: View {
 #endif
                 AppDelegate.presentPreferencesWindow()
             }
+        }
+        registry.register(commandId: "palette.lockScreen") {
+            AppDelegate.shared?.lockScreenNow()
         }
         registry.register(commandId: "palette.openCmuxSettingsFile") {
 #if DEBUG

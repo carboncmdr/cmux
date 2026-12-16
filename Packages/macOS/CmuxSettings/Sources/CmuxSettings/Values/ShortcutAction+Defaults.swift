@@ -76,6 +76,7 @@ extension ShortcutAction {
         case .closeWindow: return ShortcutStroke(key: "w", command: true, control: true)
         case .toggleFullScreen: return ShortcutStroke(key: "f", command: true, control: true)
         case .quit: return ShortcutStroke(key: "q", command: true)
+        case .lockScreen: return nil
         case .toggleSidebar: return ShortcutStroke(key: "b", command: true)
         case .focusSidebar: return ShortcutStroke(key: "e", command: true, control: true)
         case .showWindowHints: return ShortcutStroke(key: "j", command: true)

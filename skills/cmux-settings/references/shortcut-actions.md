@@ -18,6 +18,7 @@ Values for `shortcuts.bindings.<action>`:
 - `shortcuts.bindings.openFolder`
 - `shortcuts.bindings.openSettings`
 - `shortcuts.bindings.openTeamPicker`
+- `shortcuts.bindings.lockScreen`
 - `shortcuts.bindings.quit`
 - `shortcuts.bindings.reloadConfiguration`
 - `shortcuts.bindings.sendFeedback`

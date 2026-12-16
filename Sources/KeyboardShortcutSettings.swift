@@ -90,6 +90,7 @@ enum KeyboardShortcutSettings {
         case closeWindow
         case toggleFullScreen
         case quit
+        case lockScreen
         // Titlebar / primary UI
         case toggleSidebar
         case focusSidebar
@@ -250,6 +251,7 @@ enum KeyboardShortcutSettings {
             case .closeWindow: return String(localized: "shortcut.closeWindow.label", defaultValue: "Close Window")
             case .toggleFullScreen: return String(localized: "command.toggleFullScreen.title", defaultValue: "Toggle Full Screen")
             case .quit: return String(localized: "menu.quitCmux", defaultValue: "Quit cmux")
+            case .lockScreen: return String(localized: "shortcut.lockScreen.label", defaultValue: "Lock Screen")
             case .toggleSidebar: return String(localized: "shortcut.toggleLeftSidebar.label", defaultValue: "Toggle Left Sidebar")
             case .focusSidebar: return String(localized: "shortcut.focusSidebar.label", defaultValue: "Focus Sidebar")
             case .showWindowHints: return String(localized: "shortcut.showWindowHints.label", defaultValue: "Click by Hint")
@@ -448,6 +450,11 @@ enum KeyboardShortcutSettings {
                 return StoredShortcut(key: "f", command: true, shift: false, option: false, control: true)
             case .quit:
                 return StoredShortcut(key: "q", command: true, shift: false, option: false, control: false)
+            case .lockScreen:
+                // Opt-in and unbound by default: the user-level App shortcut for
+                // Lock Screen usually already owns Cmd+L, so cmux must not claim
+                // it until the user binds `shortcuts.bindings.lockScreen`.
+                return .unbound
             case .toggleSidebar:
                 return StoredShortcut(key: "b", command: true, shift: false, option: false, control: false)
             case .focusSidebar:

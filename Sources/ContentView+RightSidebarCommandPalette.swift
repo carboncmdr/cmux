@@ -28,6 +28,8 @@ extension ContentView {
             return .newCloudWorkspace
         case "palette.newWindow":
             return .newWindow
+        case "palette.lockScreen":
+            return .lockScreen
         case "palette.openFolder":
             return .openFolder
         case "palette.reopenPreviousSession":

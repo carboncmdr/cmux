@@ -14,6 +14,8 @@ extension ShortcutAction {
         case .closeWindow: return "Close Window"
         case .toggleFullScreen: return "Toggle Full Screen"
         case .quit: return "Quit cmux"
+        case .lockScreen:
+            return String(localized: "shortcut.lockScreen.label", defaultValue: "Lock Screen")
         case .toggleSidebar: return "Toggle Left Sidebar"
         case .focusSidebar:
             return String(localized: "shortcut.focusSidebar.label", defaultValue: "Focus Sidebar")
