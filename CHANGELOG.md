@@ -2,7 +2,7 @@
 
 All notable changes to cmux are documented here.
 
-## [未发布]
+## [0.65.2.2-r38] - 2026-12-17
 
 ### 修复（锁屏在 macOS 26 上完全失效：`CGSession` 被系统删除，2026-12-17）
 
