@@ -4,7 +4,7 @@ import Foundation
 /// mutating the real machine. Async so callers never block a thread on a slow
 /// command or the admin prompt.
 protocol SleepyCommandRunning: Sendable {
-    /// Fire-and-forget (e.g. `pmset displaysleepnow`, `CGSession -suspend`).
+    /// Fire-and-forget (e.g. `pmset displaysleepnow`, legacy `CGSession -suspend`).
     func run(_ tool: String, _ args: [String]) async
     /// Run and capture stdout (e.g. `pmset -g`). No privileges.
     func capture(_ tool: String, _ args: [String]) async -> String?

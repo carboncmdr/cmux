@@ -17,7 +17,8 @@ public enum ShortcutAction: String, CaseIterable, Sendable, Hashable, SettingCod
     case closeWindow
     case toggleFullScreen
     case quit
-    /// Locks the Mac through the system login window (`CGSession -suspend`).
+    /// Locks the Mac through the system login window (`SACLockScreenImmediate`,
+    /// falling back to the legacy `CGSession -suspend` helper, then display sleep).
     /// Ships unbound so nothing steals Cmd+L until the user opts in.
     case lockScreen
 

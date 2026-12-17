@@ -1028,7 +1028,7 @@ Phone（iPhone/iPad 配对、APNs 推送、模拟器/浏览器串流、手机端
 | 文件 | 改动 |
 | --- | --- |
 | `Sources/KeyboardShortcutSettings.swift` | `Action` 新增 `case lockScreen`（默认 `.unbound`）；补 `label` / `defaultShortcut` 两处 switch |
-| `Sources/AppDelegate.swift` | `handleCustomShortcut` 在 App 级分派里匹配 `.lockScreen`，调用新增的 `lockScreenNow()`；实现为 `Task { await SleepyModeController.shared.powerControls.lockMacNow() }`（复用 `SleepyPowerControls` 的 `CGSession -suspend`） |
+| `Sources/AppDelegate.swift` | `handleCustomShortcut` 在 App 级分派里匹配 `.lockScreen`，调用新增的 `lockScreenNow()`；实现为 `Task { await SleepyModeController.shared.powerControls.lockMacNow() }`（复用 `SleepyPowerControls.lockMacNow()`，锁屏机制见 P22） |
 | `Sources/AppDelegate+DockShortcutRouting.swift` | `dockShortcutRoutingDisposition` 把 `.lockScreen` 归入 `.mainContainer` |
 | `Sources/cmuxApp.swift` | App 菜单（`.appSettings` 组）新增「Lock Screen」项，走 `splitCommandButton` + `menuShortcut(for: .lockScreen)`，显示用户配置的快捷键 |
 | `Sources/ContentView.swift`、`Sources/ContentView+RightSidebarCommandPalette.swift` | 命令面板新增 `palette.lockScreen` 贡献与 handler，并映射到 `.lockScreen`（快捷键提示随用户绑定动态显示） |
@@ -1046,3 +1046,40 @@ Phone（iPhone/iPad 配对、APNs 推送、模拟器/浏览器串流、手机端
 - `swiftc -parse -enable-bare-slash-regex` 过全部改动 Swift 文件（与 PR `checks` 同口径）；`python3 scripts/generate-cmux-config-schema.py --check` 通过；`Resources/Localizable.xcstrings` 解析无重复键。
 - `cmuxTests/SystemWideHotkeyShortcutPolicyTests.swift` 的 `sharedShortcutCatalogCoversEveryAppActionAndPreservesDefaults` 强制 `KeyboardShortcutSettings.Action` 与 `CmuxSettings.ShortcutAction` 的 rawValue 集合一致——只加一边会红。
 - 功能验证待装新版进行：cmux.json 绑定 `lockScreen: cmd+l` 后，在终端（含 pi / vim 等 TUI 前台）按 ⌘L 应立刻进入登录锁屏；菜单与命令面板同名项同样生效。
+
+---
+
+## P22 — 锁屏机制改为三级回退：macOS 26 删掉了 `CGSession`（Sleepy Mode「Lock Mac」与 `lockScreen` 动作）
+
+**状态**：已实现（未发版）
+
+### 要解决的问题
+
+P21 的 `lockScreen` 动作与 Sleepy Mode 的「Lock Mac」在 macOS 26 上**完全没反应**（不锁屏、也不报错）。
+
+### 根因（本机 macOS 26.5.2 / 25F84 实测）
+
+1. `Sources/SleepyPowerControls.swift` 的 `lockMacNow()` 调的是 `/System/Library/CoreServices/Menu Extras/User.menu/Contents/Resources/CGSession -suspend`；
+2. macOS 26 把这个二进制**彻底删除**了，`ls` 与 `find /System/Library /usr/bin -maxdepth 5 -name CGSession` 都没结果（不是换了位置）；
+3. `SystemCommandRunner.run` 用 `try? process.run()` 启动子进程，对「文件不存在」静默——于是表现就是「按了没反应」。
+
+上游同一份代码在 macOS 26 上同样是死的（旧系统不受影响）。
+
+### 改法
+
+| 文件 | 改动 |
+| --- | --- |
+| `Sources/SleepyPowerControls.swift` | 新增 `SystemLoginLock`（`dlopen` `login.framework` + `dlsym("SACLockScreenImmediate")`，`@convention(c) () -> Int32` 同步调用）；`lockMacNow()` 改为三级回退：`SACLockScreenImmediate` → 旧系统 `CGSession -suspend`（先 `isExecutableFile` 探测）→ `/usr/bin/pmset displaysleepnow` |
+| `Sources/SleepyPowerControlling.swift` | 新增 `SleepyLoginLocking` 协议（`lockThroughLoginFramework()` / `hasLegacySessionHelper()`）作注入接缝 |
+| `Sources/SleepyPowerControls.swift` | `init` 多一个 `loginLock: SleepyLoginLocking = SystemLoginLock()` 参数，不传时行为不变 |
+| `Sources/SleepyCommandRunning.swift`、`Sources/AppDelegate.swift`、`Packages/macOS/CmuxSettings/.../ShortcutAction.swift` | 过时注释里的「`CGSession -suspend` 是唯一路径」改成三级回退口径（无行为改动） |
+
+### 与上游的关系
+
+`SleepyPowerControls.lockMacNow()` 是上游代码，本补丁直接改上游文件。上游若在后续 tag 自行修复（或系统又换机制），以上游实现为准并删除本补丁。同步时注意 `Sources/SleepyPowerControls.swift` 与 `Sources/SleepyPowerControlling.swift` 两个文件的冲突。
+
+### 验证
+
+- `swiftc -typecheck` 过 `SystemLoginLock` 独立片段；`swiftc -parse -enable-bare-slash-regex` 过全部改动 Swift 文件（与 PR `checks` 同口径）。
+- 本机 macOS 26.5.2：`login.framework` 导出 `SACLockScreenImmediate`（`ctypes.CDLL` 取符为真），`CGSession` 路径不存在。
+- 功能验证待装 r38：⌘L、菜单「cmux → Lock Screen」、命令面板同名项都应立刻进登录锁屏；Sleepy Mode 的「Lock Mac」同样恢复。真编译与单测由 CI 的 `build-macos` / `unit-tests` 负责。

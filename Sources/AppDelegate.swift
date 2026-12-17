@@ -14800,10 +14800,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         return true
     }
 
-    /// Engages the real macOS login lock via `CGSession -suspend`, reusing the
-    /// App's Sleepy Mode power-control adapter instead of a private symbol. The
-    /// shell call is async, so the shortcut returns immediately and the lock
-    /// request lands right after the current event is dispatched.
+    /// Engages the real macOS login lock through the system login window
+    /// (`SACLockScreenImmediate`, with `CGSession -suspend` / display sleep as the
+    /// fallbacks for older or restricted systems), reusing the App's Sleepy Mode
+    /// power-control adapter. The lock is dispatched off the current event, so the
+    /// shortcut returns immediately and the request lands right after it.
     @discardableResult
     func lockScreenNow() -> Bool {
         Task { await SleepyModeController.shared.powerControls.lockMacNow() }
@@ -15480,10 +15481,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         }
 
         // Lock Screen is an app-level action, not a terminal command: it locks
-        // through Apple's loginwindow (the same `CGSession -suspend` path Sleepy
-        // Mode uses) so a configured binding works whatever the focused surface,
-        // including a TUI that would swallow the keystroke. `type: "command"`
-        // actions cannot do this — they type into the terminal instead.
+        // through Apple's loginwindow (the same `SleepyPowerControls.lockMacNow()`
+        // path Sleepy Mode uses) so a configured binding works whatever the
+        // focused surface, including a TUI that would swallow the keystroke.
+        // `type: "command"` actions cannot do this — they type into the terminal.
         if matchConfiguredShortcut(event: event, action: .lockScreen) {
             lockScreenNow()
             return true
