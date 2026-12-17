@@ -1,10 +1,43 @@
+import Darwin
 import Foundation
+
+/// The login-window lock mechanisms this adapter drives, in fallback order.
+///
+/// macOS 26 removed the `CGSession` helper from `User.menu` entirely (not
+/// relocated: `find /System/Library /usr/bin -name CGSession` is empty), which
+/// silently turned `lockMacNow()` into a no-op there — `SystemCommandRunner`
+/// launches the process and ignores a missing tool. `SACLockScreenImmediate` in
+/// `login.framework` is still exported and locks synchronously without
+/// privileges or accessibility permission, so it is tried first on every OS.
+struct SystemLoginLock: SleepyLoginLocking {
+    /// Framework exporting `SACLockScreenImmediate` (present since long before
+    /// macOS 26; private, hence the `dlopen`/`dlsym` lookup instead of linking).
+    static let loginFrameworkPath = "/System/Library/PrivateFrameworks/login.framework/Versions/A/login"
+    /// The `CGSession -suspend` helper older releases still ship.
+    static let legacySessionHelperPath = "/System/Library/CoreServices/Menu Extras/User.menu/Contents/Resources/CGSession"
+
+    func lockThroughLoginFramework() -> Bool {
+        guard let handle = dlopen(Self.loginFrameworkPath, RTLD_NOW) else { return false }
+        defer { dlclose(handle) }
+        guard let symbol = dlsym(handle, "SACLockScreenImmediate") else { return false }
+        // `int SACLockScreenImmediate(void)`: 0 means the lock request was taken.
+        // A non-zero return (or an unexpected convention) just costs one extra
+        // harmless fallback step, so reporting failure here is the safer bias.
+        typealias LockFunction = @convention(c) () -> Int32
+        return unsafeBitCast(symbol, to: LockFunction.self)() == 0
+    }
+
+    func hasLegacySessionHelper() -> Bool {
+        FileManager.default.isExecutableFile(atPath: Self.legacySessionHelperPath)
+    }
+}
 
 /// App power-action adapter for Sleepy Mode, constructed by the composition root
 /// (`SleepyModeController`) and injected into the scene. It owns no global
-/// state; system effects go through an injected `SleepyCommandRunning`, and the
+/// state; system effects go through an injected `SleepyCommandRunning`, the
+/// login-window lock through an injected `SleepyLoginLocking`, and the
 /// remembered pre-low-power mode lives in an injected `UserDefaults`, so the
-/// behavior can be exercised with a fake runner and isolated defaults.
+/// behavior can be exercised with fakes and isolated defaults.
 ///
 /// `@MainActor`-isolated so the Low Power restore state has one serialized
 /// mutation path: every overlay window shares this single injected instance, and
@@ -15,6 +48,7 @@ import Foundation
 final class SleepyPowerControls: SleepyPowerControlling {
     private let runner: SleepyCommandRunning
     private let defaults: UserDefaults
+    private let loginLock: SleepyLoginLocking
     private let previousModeKey = "sleepyMode.preLowPowerMode"
     /// True only after THIS instance switched the Mac from a non-low mode into
     /// Low Power. Gates the restore so a value left by a prior run (or a Mac that
@@ -27,9 +61,14 @@ final class SleepyPowerControls: SleepyPowerControlling {
     /// `setLowPowerMode`, so overlapping callers are dropped rather than racing.
     private var isMutatingLowPower = false
 
-    init(runner: SleepyCommandRunning = SystemCommandRunner(), defaults: UserDefaults = .standard) {
+    init(
+        runner: SleepyCommandRunning = SystemCommandRunner(),
+        defaults: UserDefaults = .standard,
+        loginLock: SleepyLoginLocking = SystemLoginLock()
+    ) {
         self.runner = runner
         self.defaults = defaults
+        self.loginLock = loginLock
     }
 
     /// Turns the display off now (the system idle-sleep assertion still holds, so
@@ -38,11 +77,20 @@ final class SleepyPowerControls: SleepyPowerControlling {
         await runner.run("/usr/bin/pmset", ["displaysleepnow"])
     }
 
-    /// Engages the real macOS login lock via the supported `CGSession -suspend`
-    /// mechanism (returning to the session requires the account password /
-    /// Touch ID) — Apple's loginwindow, not our overlay, and no private symbol.
+    /// Engages the real macOS login lock (returning to the session requires the
+    /// account password / Touch ID) — Apple's loginwindow, not our overlay.
+    ///
+    /// `CGSession -suspend` (the only path on older releases) no longer exists on
+    /// macOS 26, so try the private `SACLockScreenImmediate` first, then the
+    /// legacy helper where it still ships, and finally display sleep — which only
+    /// locks when "require password immediately" is set, hence last.
     func lockMacNow() async {
-        await runner.run("/System/Library/CoreServices/Menu Extras/User.menu/Contents/Resources/CGSession", ["-suspend"])
+        if loginLock.lockThroughLoginFramework() { return }
+        if loginLock.hasLegacySessionHelper() {
+            await runner.run(SystemLoginLock.legacySessionHelperPath, ["-suspend"])
+            return
+        }
+        await runner.run("/usr/bin/pmset", ["displaysleepnow"])
     }
 
     func isLowPowerOn() async -> Bool {

@@ -2,6 +2,15 @@
 
 All notable changes to cmux are documented here.
 
+## [未发布]
+
+### 修复（锁屏在 macOS 26 上完全失效：`CGSession` 被系统删除，2026-12-17）
+
+- **为什么改**：用户装 r37 后按 ⌘L 毫无反应，Sleepy Mode 的「Lock Mac」按钮同样是死的。根因不在 r37 的分派逻辑：`SleepyPowerControls.lockMacNow()` 调的是 `/System/Library/CoreServices/Menu Extras/User.menu/Contents/Resources/CGSession -suspend`，本机 macOS 26.5.2（25F84）上该二进制**已被彻底删除**（不是搬家：`find /System/Library /usr/bin -maxdepth 5 -name CGSession` 无结果）；`SystemCommandRunner` 对启动失败静默（`try? process.run()`），所以表现是「按了没反应」而不是报错。旧系统上 `CGSession` 仍然存在，只是 macOS 26 起没了。
+- **改了什么**：① `Sources/SleepyPowerControls.swift` 新增 `SystemLoginLock`（实现 `SleepyLoginLocking`），锁屏改为三级回退——先 `dlopen("/System/Library/PrivateFrameworks/login.framework/Versions/A/login")` + `dlsym("SACLockScreenImmediate")` 同步调用（macOS 26 上符号仍在，无需 sudo、无需辅助功能权限；返回 0 视为已处理，不再叠加后面的机制，非 0 才继续回退）；取不到符号 → 旧系统的 `CGSession -suspend`（先 `isExecutableFile` 探测，避免又一次静默失败）；再兜底 `/usr/bin/pmset displaysleepnow`（只有配了「睡眠后立即要求密码」才有锁屏语义，故放最后）；② `Sources/SleepyPowerControlling.swift` 新增 `SleepyLoginLocking` 协议作为注入接缝（`lockThroughLoginFramework()` / `hasLegacySessionHelper()`），`SleepyPowerControls.init` 多一个 `loginLock:` 参数（默认 `SystemLoginLock()`），两级机制都能用假实现驱动。
+- **怎么验证**：`swiftc -typecheck` 过 `SystemLoginLock` 独立片段（`dlopen` / `dlsym` / `@convention(c)` 转换）；`swiftc -parse -enable-bare-slash-regex` 过全部改动 Swift 文件（与 PR `checks` 同口径）；本机 macOS 26.5.2 实测 `login.framework` 的 `SACLockScreenImmediate` 符号存在、`CGSession` 路径不存在；真编译与单元测试由 CI 的 `build-macos` / `unit-tests` 执行。功能验证待装 r38：⌘L、菜单「cmux → Lock Screen」、命令面板同名项都应立刻进登录锁屏；Sleepy Mode 的「Lock Mac」同样恢复。
+- **边界**：① `SACLockScreenImmediate` 是私有 API（`login.framework`），Apple 若在后续系统移除该符号会自动落到后两级，不会静默失效（三级都失败才无声，且此时 `pmset` 兜底仍有可见反馈——屏幕熄灭）；② 只改锁屏机制，不动 r37 的快捷键分派、配置与命令面板；③ 不改 `SystemCommandRunner` 的静默语义（影响面太大，另评）。
+
 ## [0.65.2.2-r37] - 2026-12-16
 
 ### 新增（App 内置「锁屏」动作，`shortcuts.bindings.lockScreen` 可绑定，2026-12-16）
